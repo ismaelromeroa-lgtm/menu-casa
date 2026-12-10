@@ -40,6 +40,6 @@
 ## Pasos del módulo 0
 - [x] Cuenta de GitHub y repositorio
 - [x] Conexión con Claude (con permiso de escritura)
-- [ ] Proyecto en Supabase
-- [ ] Primera versión de la app y publicación
+- [x] Proyecto en Supabase (URL y clave pública en config.js)
+- [ ] Primera versión de la app (subida) y publicación en GitHub Pages
 - [ ] Usuarios y sincronización probada en los dos móviles
