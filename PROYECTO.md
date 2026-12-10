@@ -29,8 +29,8 @@
 ## Módulos
 | # | Módulo | Se cierra cuando | Estado |
 |---|---|---|---|
-| 0 | Base: cuentas, acceso e instalación | Un cambio en un móvil aparece en el otro | En curso |
-| 1 | Ajustes | Se puede cambiar todo desde la app | Pendiente |
+| 0 | Base: cuentas, acceso e instalación | Un cambio en un móvil aparece en el otro | CERRADO |
+| 1 | Ajustes | Se puede cambiar todo desde la app | SIGUIENTE |
 | 2 | Platos y recetas | El catálogo está cargado y revisado | Pendiente |
 | 3 | Planificador | Sale una semana que convence | Pendiente |
 | 4 | Vista semanal (diseño) | Se lee de un vistazo | Pendiente |
@@ -41,8 +41,18 @@
 - [x] Cuenta de GitHub y repositorio
 - [x] Conexión con Claude (con permiso de escritura)
 - [x] Proyecto en Supabase (URL y clave pública en config.js)
-- [ ] Primera versión de la app (subida) y publicación en GitHub Pages
-- [ ] Usuarios y sincronización probada en los dos móviles
+- [x] Primera versión de la app y publicación en GitHub Pages
+- [x] Usuarios (registro cerrado) y sincronización probada en los dos móviles
 
 ## Lecciones técnicas
 - En Supabase, cada tabla nueva necesita además de RLS un `grant ... to authenticated`; si no, la app recibe "permission denied for table". Incluirlo siempre en los scripts SQL.
+
+## Estado actual (2026-12-10)
+- Módulo 0 cerrado. App publicada en GitHub Pages, instalada en los dos iPhone, login con email y contraseña, sincronización probada.
+- Estructura: `index.html` (app), `config.js` (URL y clave pública de Supabase), `manifest.json`, `icons/`, `sql/` (scripts numerados que el usuario pega en Supabase > SQL Editor).
+- Pendiente de limpiar en el módulo 1: la tabla de prueba `notas_prueba` y su bloque de la pantalla.
+- Flujo para cambios de base de datos: Claude escribe `sql/NN_nombre.sql` en el repo, el usuario lo copia y lo ejecuta en Supabase.
+- Flujo para cambios de código: Claude hace commit directo en `main`; GitHub Pages se actualiza en 1-2 minutos (recargar la app, cerrándola del todo).
+
+## Módulo 1 (ajustes): alcance previsto
+Personas (nombres de los dos), electrodomésticos disponibles, productos básicos que siempre hay en casa, reglas del menú (p. ej. veces de pescado o legumbre por semana, máximo de repeticiones), días planificables (lunes a viernes). Todo editable desde la app y guardado en Supabase.
