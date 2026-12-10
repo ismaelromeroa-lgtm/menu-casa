@@ -43,3 +43,6 @@
 - [x] Proyecto en Supabase (URL y clave pública en config.js)
 - [ ] Primera versión de la app (subida) y publicación en GitHub Pages
 - [ ] Usuarios y sincronización probada en los dos móviles
+
+## Lecciones técnicas
+- En Supabase, cada tabla nueva necesita además de RLS un `grant ... to authenticated`; si no, la app recibe "permission denied for table". Incluirlo siempre en los scripts SQL.

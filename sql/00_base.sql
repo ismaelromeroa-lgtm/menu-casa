@@ -10,7 +10,14 @@ create table if not exists public.notas_prueba (
 
 alter table public.notas_prueba enable row level security;
 
--- Solo usuarios con sesión iniciada pueden leer, crear y borrar.
+-- Permiso de acceso para usuarios con sesión iniciada (sin esto sale "permission denied").
+grant usage on schema public to authenticated;
+grant select, insert, delete on public.notas_prueba to authenticated;
+
+-- Reglas de seguridad: solo usuarios con sesión iniciada pueden leer, crear y borrar.
+drop policy if exists "leer notas" on public.notas_prueba;
+drop policy if exists "crear notas" on public.notas_prueba;
+drop policy if exists "borrar notas" on public.notas_prueba;
 create policy "leer notas" on public.notas_prueba
   for select to authenticated using (true);
 create policy "crear notas" on public.notas_prueba
