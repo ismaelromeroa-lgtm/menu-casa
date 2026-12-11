@@ -23,11 +23,22 @@ h2{font-size:18px;margin:0 0 2px}
 p.sub{color:var(--mute);margin:0 0 16px;font-size:15px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
 label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
-input,select{width:100%;font:inherit;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+input,select,textarea{width:100%;font:inherit;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 input[type=number]{width:76px;text-align:center}
 button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:12px 16px;background:var(--green);color:#fff;width:100%;margin-top:14px}
 button.sec{background:transparent;color:var(--mute);border:1px solid var(--line);width:auto;margin:0;padding:8px 12px;font-weight:500;font-size:15px}
 button.x{background:transparent;color:var(--mute);width:auto;margin:0;padding:4px 10px;font-size:22px;line-height:1}
+textarea{resize:vertical;line-height:1.35}
+.plato{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 16px;margin-bottom:10px;cursor:pointer}
+.plato b{display:block}
+.plato small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.plato.off{opacity:.55}
+.ing{margin-bottom:8px}
+.ing select{flex:none!important;width:84px!important;padding:10px 6px}
+.ing input[type=number]{width:72px;padding:10px 6px}
+.fila-btn{display:flex;gap:8px;margin-top:14px}
+.fila-btn button{margin:0}
+button.peligro{background:transparent;color:var(--err);border:1px solid var(--err)}
 .row{display:flex;gap:8px;align-items:center}
 .row input:not([type=number]),.row select{flex:1;min-width:0}
 .row button{width:auto;margin:0}
@@ -53,7 +64,7 @@ label.chip:has(input:checked){background:var(--soft);border-color:var(--green);c
 .vacio{color:var(--mute);font-size:15px;padding:8px 0}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:8px;background:var(--card);border-top:1px solid var(--line);
   padding:8px 16px calc(8px + env(safe-area-inset-bottom))}
-nav button{margin:0;max-width:200px;background:transparent;color:var(--mute);font-weight:600}
+nav button{margin:0;max-width:140px;background:transparent;color:var(--mute);font-weight:600}
 nav button.on{background:var(--soft);color:var(--green)}
 #aviso{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);
   padding:8px 16px;border-radius:999px;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
@@ -88,6 +99,17 @@ nav button.on{background:var(--soft);color:var(--green)}
     <!-- PESTAÑA SEMANA (llegará en el módulo 3) -->
     <div id="v-semana" class="hide">
       <div class="card"><h2>Menú de la semana</h2><p class="sub" style="margin:4px 0 0">Aquí aparecerá el menú cuando hagamos el planificador.</p></div>
+    </div>
+
+    <!-- PESTAÑA PLATOS -->
+    <div id="v-platos" class="hide">
+      <div id="lista-platos">
+        <input id="p-buscar" type="search" placeholder="Buscar plato o ingrediente" autocomplete="off">
+        <p class="sub" id="p-cuenta" style="margin:8px 0 12px"></p>
+        <div id="platos"></div>
+        <button id="p-nuevo">+ Nuevo plato</button>
+      </div>
+      <form id="editor" class="hide"></form>
     </div>
 
     <!-- PESTAÑA AJUSTES -->
@@ -152,6 +174,7 @@ nav button.on{background:var(--soft);color:var(--green)}
 
 <nav id="nav" class="hide">
   <button data-v="semana">Semana</button>
+  <button data-v="platos">Platos</button>
   <button data-v="ajustes" class="on">Ajustes</button>
 </nav>
 <div id="aviso"></div>
@@ -173,7 +196,7 @@ const GENERALES = [
   ["max_veces_mismo_plato", "Máximo de veces un mismo plato", "Comidas o cenas por semana con el mismo plato.", 1, 10, 3],
   ["semanas_sin_repetir", "Semanas sin repetir un plato", "Para que haya variedad entre semanas (0 = da igual).", 0, 8, 2],
 ];
-let A = {}, timer = null;
+let A = {}, timer = null, ELECTRO = [], REGLAS = [], PLATOS = [];
 
 // ---------- avisos ----------
 let tAviso;
@@ -191,17 +214,20 @@ function fallo(error, que) {
 
 // ---------- cargar ----------
 async function cargar() {
-  const [aj, el_, ba, re] = await Promise.all([
+  const [aj, el_, ba, re, pl] = await Promise.all([
     sb.from("ajustes").select("clave,valor"),
     sb.from("electrodomesticos").select("id,nombre,disponible").order("nombre"),
     sb.from("basicos").select("id,nombre").order("nombre"),
     sb.from("reglas").select("id,categoria,tipo,veces").order("categoria"),
+    sb.from("platos").select("*, plato_ingredientes(id,nombre,cantidad,unidad,orden)").order("nombre"),
   ]);
-  const err = aj.error || el_.error || ba.error || re.error;
+  const err = aj.error || el_.error || ba.error || re.error || pl.error;
   if (err) { $("app-msg").textContent = "No se pudieron cargar los ajustes: " + err.message; return; }
   $("app-msg").textContent = "";
   A = Object.fromEntries(aj.data.map(r => [r.clave, r.valor]));
+  ELECTRO = el_.data; REGLAS = re.data; PLATOS = pl.data;
   pintar(el_.data, ba.data, re.data);
+  pintarPlatos();
   $("estado").textContent = "Actualizado " + new Date().toLocaleTimeString("es-ES", { timeStyle: "short" });
 }
 
@@ -322,20 +348,179 @@ $("f-basico").onsubmit = async e => {
   $("b-nombre").value = ""; aviso("Añadido ✓"); cargar();
 };
 
+// ---------- platos ----------
+const UNIDADES = ["", "g", "kg", "ml", "l", "ud", "cda", "cdta", "pizca"];
+const CATS_BASE = ["Pescado", "Legumbre", "Carne roja", "Carne blanca", "Huevo", "Verdura", "Pasta", "Arroz"];
+const nombrePara = k => k === "ambos" ? "Ambos" : ((A.personas || {})[k] || "Persona " + k);
+const num = (inp, min, max, def) => { const v = parseFloat(String(inp.value).replace(",", ".")); return isNaN(v) ? def : Math.min(max, Math.max(min, v)); };
+const sinTildes = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const fmt = n => String(n).replace(".", ",");
+
+function pintarPlatos() {
+  const q = sinTildes($("p-buscar").value.trim());
+  const lista = PLATOS.filter(p => !q || sinTildes(p.nombre).includes(q) || p.plato_ingredientes.some(i => sinTildes(i.nombre).includes(q)));
+  $("p-cuenta").textContent = PLATOS.length ? (q ? lista.length + " de " + PLATOS.length + " platos" : PLATOS.length + " platos") : "";
+  const c = $("platos"); c.replaceChildren();
+  if (!PLATOS.length) c.append(el("div", { className: "vacio" }, "Todavía no hay platos. Pulsa «Nuevo plato» para crear el primero."));
+  else if (!lista.length) c.append(el("div", { className: "vacio" }, "Ningún plato coincide."));
+  for (const p of lista) {
+    const datos = [nombrePara(p.para), ...p.categorias, fmt(p.raciones) + " rac.", p.tiempo_min ? p.tiempo_min + " min" : null, p.activo ? null : "oculto"].filter(Boolean);
+    const d = el("div", { className: "plato" + (p.activo ? "" : " off"), role: "button", tabIndex: 0 }, el("b", {}, p.nombre), el("small", {}, datos.join(" · ")));
+    d.onclick = () => abrirEditor(p);
+    c.append(d);
+  }
+}
+$("p-buscar").oninput = pintarPlatos;
+$("p-nuevo").onclick = () => abrirEditor(null);
+
+function cerrarEditor() {
+  $("editor").classList.add("hide"); $("lista-platos").classList.remove("hide"); window.scrollTo(0, 0);
+}
+
+function abrirEditor(p) {
+  const f = $("editor");
+  const cats = new Set(p ? p.categorias : []);
+  const electro = new Set(p ? p.electrodomesticos : []);
+  const ings = p ? [...p.plato_ingredientes].sort((a, b) => a.orden - b.orden).map(i => ({ nombre: i.nombre, cantidad: i.cantidad ?? "", unidad: i.unidad })) : [{ nombre: "", cantidad: "", unidad: "g" }, { nombre: "", cantidad: "", unidad: "g" }, { nombre: "", cantidad: "", unidad: "g" }];
+  const maxNev = Math.min(5, A.max_dias_nevera || 5);
+
+  const nombre = el("input", { value: p ? p.nombre : "", maxLength: 80, required: true, placeholder: "Ej. Lentejas con verduras", autocomplete: "off" });
+  const para = el("select", {}, ...[["ambos", "Ambos"], ["A", nombrePara("A")], ["B", nombrePara("B")]].map(([v, t]) => el("option", { value: v, textContent: t })));
+  para.value = p ? p.para : "ambos";
+  const raciones = el("input", { type: "number", min: 0.5, max: 20, step: 0.5, value: p ? p.raciones : 2, inputMode: "decimal" });
+  const nevera = el("input", { type: "number", min: 1, max: maxNev, step: 1, value: p ? Math.min(p.dias_nevera, maxNev) : 1, inputMode: "numeric" });
+  const tiempo = el("input", { type: "number", min: 1, max: 600, step: 1, value: p && p.tiempo_min ? p.tiempo_min : "", inputMode: "numeric", placeholder: "—" });
+  const pasos = el("textarea", { rows: 6, value: p ? p.pasos : "", placeholder: "Un paso por línea" });
+  const notas = el("textarea", { rows: 3, value: p ? p.notas : "", placeholder: "Trucos, variantes..." });
+  const activo = el("input", { type: "checkbox", className: "switch", checked: p ? p.activo : true, ariaLabel: "Plato activo" });
+
+  // categorías
+  const cCats = el("div", { className: "chips" });
+  const opcionesCats = () => {
+    const vistos = new Map();
+    for (const c of [...REGLAS.map(r => r.categoria), ...CATS_BASE, ...PLATOS.flatMap(x => x.categorias), ...cats]) if (!vistos.has(sinTildes(c))) vistos.set(sinTildes(c), c);
+    return [...vistos.values()];
+  };
+  const pintarCats = () => {
+    cCats.replaceChildren();
+    for (const c of opcionesCats()) {
+      const cb = el("input", { type: "checkbox", checked: [...cats].some(x => sinTildes(x) === sinTildes(c)) });
+      cb.onchange = () => { if (cb.checked) cats.add(c); else for (const x of [...cats]) if (sinTildes(x) === sinTildes(c)) cats.delete(x); };
+      cCats.append(el("label", { className: "chip" }, cb, c));
+    }
+  };
+  const otraCat = el("input", { placeholder: "Otra categoría", maxLength: 40 });
+  const btnCat = el("button", { type: "button", className: "sec", textContent: "Añadir" });
+  btnCat.onclick = () => { const v = primeraMayus(otraCat.value.trim()); if (!v) return; cats.add(v); otraCat.value = ""; pintarCats(); };
+  pintarCats();
+
+  // electrodomésticos
+  const cEl = el("div", { className: "chips" });
+  for (const e of ELECTRO) {
+    const cb = el("input", { type: "checkbox", checked: electro.has(e.nombre) });
+    cb.onchange = () => cb.checked ? electro.add(e.nombre) : electro.delete(e.nombre);
+    cEl.append(el("label", { className: "chip" }, cb, e.nombre + (e.disponible ? "" : " (no hay)")));
+  }
+  if (!ELECTRO.length) cEl.append(el("span", { className: "vacio" }, "Añádelos en Ajustes."));
+
+  // ingredientes
+  const cIng = el("div");
+  const pintarIngs = () => {
+    cIng.replaceChildren();
+    ings.forEach((i, n) => {
+      const nom = el("input", { value: i.nombre, placeholder: "Ingrediente", maxLength: 60, autocomplete: "off" });
+      nom.oninput = () => i.nombre = nom.value;
+      const cant = el("input", { type: "number", min: 0, step: "any", value: i.cantidad, inputMode: "decimal", placeholder: "Cant." });
+      cant.oninput = () => i.cantidad = cant.value;
+      const uni = el("select", {}, ...UNIDADES.map(u => el("option", { value: u, textContent: u || "—" })));
+      uni.value = UNIDADES.includes(i.unidad) ? i.unidad : ""; i.unidad = uni.value;
+      uni.onchange = () => i.unidad = uni.value;
+      const x = el("button", { type: "button", className: "x", textContent: "×", ariaLabel: "Quitar ingrediente" });
+      x.onclick = () => { ings.splice(n, 1); pintarIngs(); };
+      cIng.append(el("div", { className: "row ing" }, nom, cant, uni, x));
+    });
+  };
+  pintarIngs();
+  const btnIng = el("button", { type: "button", className: "sec", textContent: "+ Ingrediente", style: "margin-top:4px" });
+  btnIng.onclick = () => { ings.push({ nombre: "", cantidad: "", unidad: "g" }); pintarIngs(); cIng.lastChild.querySelector("input").focus(); };
+
+  const guardarBtn = el("button", { type: "submit", textContent: "Guardar" });
+  const cancelar = el("button", { type: "button", className: "sec", textContent: "Cancelar" });
+  cancelar.onclick = cerrarEditor;
+  const botones = el("div", { className: "fila-btn" }, guardarBtn, cancelar);
+  if (p) {
+    const borrar = el("button", { type: "button", className: "peligro", textContent: "Borrar plato" });
+    borrar.onclick = async () => {
+      if (!confirm("¿Borrar «" + p.nombre + "»?")) return;
+      const { error } = await sb.from("platos").delete().eq("id", p.id);
+      if (fallo(error, "borrar")) return;
+      cerrarEditor(); aviso("Borrado ✓"); cargar();
+    };
+    botones.append(borrar);
+  }
+
+  f.replaceChildren(
+    el("div", { className: "card" },
+      el("h2", {}, p ? "Editar plato" : "Nuevo plato"),
+      el("label", {}, "Nombre"), nombre,
+      el("label", {}, "Para quién"), para,
+      el("label", {}, "Categorías (cuentan para las reglas de Ajustes)"), cCats,
+      el("div", { className: "row", style: "margin-top:8px" }, otraCat, btnCat)),
+    el("div", { className: "card" },
+      el("div", { className: "campo" }, el("span", {}, "Raciones que salen", el("small", {}, "Con las cantidades de abajo.")), raciones),
+      el("div", { className: "campo" }, el("span", {}, "Días que aguanta en nevera", el("small", {}, "Máximo " + maxNev + ".")), nevera),
+      el("div", { className: "campo" }, el("span", {}, "Tiempo (minutos)", el("small", {}, "Opcional.")), tiempo),
+      el("div", { className: "campo" }, el("span", {}, "Activo", el("small", {}, "Si no, el planificador no lo usará.")), activo)),
+    el("div", { className: "card" }, el("h2", {}, "Electrodomésticos que necesita"), cEl),
+    el("div", { className: "card" }, el("h2", {}, "Ingredientes"), el("p", { className: "sub" }, "Para las raciones indicadas. Cantidad vacía = al gusto."), cIng, btnIng),
+    el("div", { className: "card" }, el("h2", {}, "Pasos"), pasos, el("label", {}, "Notas"), notas),
+    botones);
+
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const n = primeraMayus(nombre.value.trim()); if (!n) return;
+    guardarBtn.disabled = true;
+    try {
+      const fila = {
+        nombre: n, para: para.value, categorias: [...cats], raciones: num(raciones, 0.5, 20, 2),
+        dias_nevera: Math.round(num(nevera, 1, maxNev, 1)), tiempo_min: tiempo.value === "" ? null : Math.round(num(tiempo, 1, 600, 30)),
+        electrodomesticos: [...electro], pasos: pasos.value.trim(), notas: notas.value.trim(), activo: activo.checked,
+        actualizado: new Date().toISOString(),
+      };
+      let id = p && p.id, r;
+      if (id) r = await sb.from("platos").update(fila).eq("id", id);
+      else { r = await sb.from("platos").insert(fila).select("id").single(); id = r.data && r.data.id; }
+      if (fallo(r.error, "guardar")) return;
+      const filas = ings.filter(i => i.nombre.trim()).map((i, o) => {
+        const c = parseFloat(String(i.cantidad).replace(",", "."));
+        return { plato_id: id, nombre: i.nombre.trim(), cantidad: c > 0 ? c : null, unidad: i.unidad, orden: o };
+      });
+      const d = await sb.from("plato_ingredientes").delete().eq("plato_id", id);
+      if (fallo(d.error, "guardar")) return;
+      if (filas.length) { const ins = await sb.from("plato_ingredientes").insert(filas); if (fallo(ins.error, "guardar")) return; }
+      cerrarEditor(); aviso("Guardado ✓"); cargar();
+    } finally { guardarBtn.disabled = false; }
+  };
+
+  $("lista-platos").classList.add("hide"); f.classList.remove("hide"); window.scrollTo(0, 0);
+  if (!p) nombre.focus();
+}
+
 // ---------- navegación ----------
 for (const b of document.querySelectorAll("nav button")) b.onclick = () => {
   const v = b.dataset.v;
   document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
   $("v-semana").classList.toggle("hide", v !== "semana");
+  $("v-platos").classList.toggle("hide", v !== "platos");
   $("v-ajustes").classList.toggle("hide", v !== "ajustes");
-  $("titulo").textContent = v === "semana" ? "Semana" : "Ajustes";
+  $("titulo").textContent = { semana: "Semana", platos: "Platos", ajustes: "Ajustes" }[v];
   window.scrollTo(0, 0);
 };
 
 // ---------- sesión y sincronización ----------
 // Se recarga al volver a la app y cada 30 s, pero nunca mientras se está escribiendo.
-const escribiendo = () => ["INPUT", "SELECT"].includes(document.activeElement?.tagName) && document.activeElement.type !== "checkbox";
-function refrescar() { if (!$("app").classList.contains("hide") && !escribiendo()) cargar(); }
+const escribiendo = () => ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName) && document.activeElement.type !== "checkbox";
+function refrescar() { if (!$("app").classList.contains("hide") && !escribiendo() && $("editor").classList.contains("hide")) cargar(); }
 
 function entrar(session) {
   if (!session) { clearInterval(timer); show("login"); return; }

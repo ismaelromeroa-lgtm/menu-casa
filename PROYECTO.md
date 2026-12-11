@@ -31,7 +31,7 @@
 |---|---|---|---|
 | 0 | Base: cuentas, acceso e instalación | Un cambio en un móvil aparece en el otro | CERRADO |
 | 1 | Ajustes | Se puede cambiar todo desde la app | CERRADO |
-| 2 | Platos y recetas | El catálogo está cargado y revisado | SIGUIENTE |
+| 2 | Platos y recetas | El catálogo está cargado y revisado | EN CURSO |
 | 3 | Planificador | Sale una semana que convence | Pendiente |
 | 4 | Vista semanal (diseño) | Se lee de un vistazo | Pendiente |
 | 5 | Lista de la compra | Se hace una compra real con ella | Pendiente |
@@ -63,3 +63,11 @@
 
 ## Módulo 2 (platos y recetas): alcance previsto
 Catálogo propio de platos: nombre, para quién (A, B o ambos), categorías (las de las reglas), raciones que salen, días que aguanta en nevera, electrodomésticos que necesita, ingredientes con cantidad y unidad, pasos y notas. Alta, edición y borrado desde la app. Carga inicial del catálogo y revisión.
+
+## Progreso del módulo 2 (2026-12-12)
+- [x] `sql/02_platos.sql` ejecutado (tablas `platos` y `plato_ingredientes`, con RLS y grant).
+- [x] Pestaña "Platos" en la app: lista con buscador, alta, edición y borrado (ingredientes con cantidad y unidad, pasos, notas, categorías, electrodomésticos, activo/oculto).
+- [ ] Probar la pestaña en el móvil.
+- [ ] Carga inicial del catálogo (mezcla: lista del usuario + propuestas; platos rápidos y normales, de menos de 60 min). Pendiente: el usuario pasa su lista de platos.
+- [ ] Revisión del catálogo y cierre del módulo.
+- Datos: `platos` (nombre, para A/B/ambos, categorias text[], raciones, dias_nevera 1-5, tiempo_min, electrodomesticos text[] con nombres, pasos, notas, activo); `plato_ingredientes` (plato_id, nombre, cantidad nullable = al gusto, unidad, orden).
