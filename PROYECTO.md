@@ -30,8 +30,8 @@
 | # | Módulo | Se cierra cuando | Estado |
 |---|---|---|---|
 | 0 | Base: cuentas, acceso e instalación | Un cambio en un móvil aparece en el otro | CERRADO |
-| 1 | Ajustes | Se puede cambiar todo desde la app | SIGUIENTE |
-| 2 | Platos y recetas | El catálogo está cargado y revisado | Pendiente |
+| 1 | Ajustes | Se puede cambiar todo desde la app | CERRADO |
+| 2 | Platos y recetas | El catálogo está cargado y revisado | SIGUIENTE |
 | 3 | Planificador | Sale una semana que convence | Pendiente |
 | 4 | Vista semanal (diseño) | Se lee de un vistazo | Pendiente |
 | 5 | Lista de la compra | Se hace una compra real con ella | Pendiente |
@@ -47,12 +47,19 @@
 ## Lecciones técnicas
 - En Supabase, cada tabla nueva necesita además de RLS un `grant ... to authenticated`; si no, la app recibe "permission denied for table". Incluirlo siempre en los scripts SQL.
 
-## Estado actual (2026-12-10)
-- Módulo 0 cerrado. App publicada en GitHub Pages, instalada en los dos iPhone, login con email y contraseña, sincronización probada.
-- Estructura: `index.html` (app), `config.js` (URL y clave pública de Supabase), `manifest.json`, `icons/`, `sql/` (scripts numerados que el usuario pega en Supabase > SQL Editor).
-- Pendiente de limpiar en el módulo 1: la tabla de prueba `notas_prueba` y su bloque de la pantalla.
-- Flujo para cambios de base de datos: Claude escribe `sql/NN_nombre.sql` en el repo, el usuario lo copia y lo ejecuta en Supabase.
+## Estado actual (2026-12-11)
+- Módulos 0 y 1 cerrados. App publicada en GitHub Pages, instalada en los dos iPhone, login con email y contraseña, sincronización probada.
+- Estructura: `index.html` (app), `config.js` (URL y clave pública de Supabase), `manifest.json`, `icons/`, `sql/` (scripts numerados que el usuario pega en Supabase > SQL Editor). Ejecutados: `00_base.sql`, `01_ajustes.sql`.
+- La app tiene barra inferior con dos pestañas: "Semana" (vacía, para el módulo 3) y "Ajustes".
+- La tabla de prueba `notas_prueba` ya está borrada.
+- Flujo para cambios de base de datos: Claude escribe `sql/NN_nombre.sql` en el repo, el usuario lo copia desde GitHub (botón "Copy raw file") y lo ejecuta en Supabase.
 - Flujo para cambios de código: Claude hace commit directo en `main`; GitHub Pages se actualiza en 1-2 minutos (recargar la app, cerrándola del todo).
+- Antes de publicar, Claude prueba la app en un navegador simulado con un sustituto de Supabase en memoria.
 
-## Módulo 1 (ajustes): alcance previsto
-Personas (nombres de los dos), electrodomésticos disponibles, productos básicos que siempre hay en casa, reglas del menú (p. ej. veces de pescado o legumbre por semana, máximo de repeticiones), días planificables (lunes a viernes). Todo editable desde la app y guardado en Supabase.
+## Datos de ajustes (módulo 1)
+- `ajustes` (clave -> valor jsonb): `personas` {A,B} nombres; `raciones` {A,B} (1 = ración normal, pasos de 0,5); `dias` (lun..dom); `comidas` (comida, cena); `max_dias_nevera` (5); `max_veces_mismo_plato` (comidas o cenas por semana con el mismo plato, 3); `semanas_sin_repetir` (2).
+- `electrodomesticos` (nombre, disponible), `basicos` (nombre), `reglas` (categoria, tipo min/max, veces por semana). Nombres únicos sin distinguir mayúsculas.
+- Las categorías de `reglas` (Pescado, Legumbre, Carne roja...) deben coincidir con las etiquetas de categoría de los platos del módulo 2. En el módulo 3 se decide si "veces" cuenta comidas/cenas o platos cocinados.
+
+## Módulo 2 (platos y recetas): alcance previsto
+Catálogo propio de platos: nombre, para quién (A, B o ambos), categorías (las de las reglas), raciones que salen, días que aguanta en nevera, electrodomésticos que necesita, ingredientes con cantidad y unidad, pasos y notas. Alta, edición y borrado desde la app. Carga inicial del catálogo y revisión.
